@@ -523,7 +523,37 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('is-showing'), 2200);
 }
 
+function isKeyboardField(element) {
+  if (!element || !element.tagName) return false;
+  var tag = element.tagName.toUpperCase();
+  if (tag === 'TEXTAREA') return true;
+  if (tag !== 'INPUT') return false;
+  var type = String(element.type || 'text').toLowerCase();
+  return ['text', 'search', 'email', 'url', 'tel', 'number', 'password'].indexOf(type) !== -1;
+}
+
+function dismissKeyboard() {
+  var active = document.activeElement;
+  if (isKeyboardField(active) && typeof active.blur === 'function') active.blur();
+}
+
+function dismissKeyboardOnOutsideInteraction(event) {
+  var active = document.activeElement;
+  if (!isKeyboardField(active)) return;
+  var target = event.target;
+  // 別の入力欄を選んだときはブラウザ本来のフォーカス移動に任せる。
+  if (target && target.tagName) {
+    var tag = target.tagName.toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  }
+  dismissKeyboard();
+}
+
 function bindEvents() {
+  // iOS Safariでは、入力欄の外を触ったら明示的にblurしてキーボードを閉じる。
+  document.addEventListener('touchstart', dismissKeyboardOnOutsideInteraction, true);
+  document.addEventListener('mousedown', dismissKeyboardOnOutsideInteraction, true);
+
   $$('[data-nav]').forEach(btn => btn.addEventListener('click', () => {
     if (btn.dataset.nav === 'record') startNewRecord();
     else navigate(btn.dataset.nav);
