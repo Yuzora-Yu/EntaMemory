@@ -20,7 +20,11 @@ let lastTap = { key: null, at: 0 };
 let toastTimer = null;
 
 const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+function clearChildren(element) {
+  while (element.firstChild) element.removeChild(element.firstChild);
+}
 
 function toDateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -41,11 +45,11 @@ function shortDateLabel(key) {
   const d = parseDateKey(key);
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 }
-function safeText(value) { return String(value ?? ''); }
+function safeText(value) { return String(value == null ? '' : value); }
 function formatRating(value) { return Number(value).toFixed(1); }
 function nowIso() { return new Date().toISOString(); }
 function randomId() {
-  if (crypto.randomUUID) return crypto.randomUUID();
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
@@ -112,7 +116,7 @@ function idbClear(storeName) {
 async function loadData() {
   db = await openDb();
   records = (await idbGetAll(RECORD_STORE)).map(normalizeRecord);
-  settings = { ...settings, ...(await idbGet(META_STORE, SETTINGS_KEY) || {}) };
+  settings = Object.assign({}, settings, (await idbGet(META_STORE, SETTINGS_KEY)) || {});
 }
 function normalizeRecord(raw = {}) {
   const rating = Number(raw.rating);
@@ -130,7 +134,7 @@ function normalizeRecord(raw = {}) {
 }
 
 async function saveSettings() {
-  await idbPut(META_STORE, { ...settings, updatedAt: nowIso() }, SETTINGS_KEY);
+  await idbPut(META_STORE, Object.assign({}, settings, { updatedAt: nowIso() }), SETTINGS_KEY);
 }
 
 function applyTheme(theme) {
@@ -144,13 +148,14 @@ function applyTheme(theme) {
 
 function navigate(view) {
   currentView = view;
+  document.body.setAttribute('data-view', view);
   $$('.view').forEach(el => el.classList.toggle('is-visible', el.id === `view-${view}`));
   $$('.nav-button').forEach(btn => btn.classList.toggle('is-active', btn.dataset.nav === view));
   $('#newRecordButton').hidden = view === 'record';
   if (view === 'calendar') renderCalendar();
   if (view === 'records') renderRecordList();
   if (view === 'settings') renderSettings();
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  window.scrollTo(0, 0);
 }
 
 function recordsForDate(dateKey) {
@@ -160,7 +165,7 @@ function recordsForDate(dateKey) {
 function renderCalendar() {
   $('#monthTitle').textContent = monthLabel(calendarMonth);
   const grid = $('#calendarGrid');
-  grid.replaceChildren();
+  clearChildren(grid);
   const first = firstOfMonth(calendarMonth);
   const start = addDays(first, -first.getDay());
   const todayKey = toDateKey(new Date());
@@ -222,7 +227,7 @@ function handleCalendarTap(key) {
 function renderSelectedDay() {
   const panel = $('#selectedDayPanel');
   const dayRecords = recordsForDate(selectedDateKey);
-  panel.replaceChildren();
+  clearChildren(panel);
 
   const head = document.createElement('div');
   head.className = 'selected-day-head';
@@ -267,15 +272,17 @@ function renderSelectedDay() {
 function syncFilterOptions() {
   const yearSelect = $('#yearFilter');
   const currentYear = yearSelect.value;
-  const years = [...new Set(records.map(r => r.date.slice(0, 4)))].sort((a, b) => b.localeCompare(a));
+  const years = Array.from(new Set(records.map(r => r.date.slice(0, 4)))).sort((a, b) => b.localeCompare(a));
   yearSelect.innerHTML = '<option value="all">すべて</option>' + years.map(y => `<option value="${y}">${y}年</option>`).join('');
-  if ([...yearSelect.options].some(o => o.value === currentYear)) yearSelect.value = currentYear;
+  if (Array.from(yearSelect.options).some(o => o.value === currentYear)) yearSelect.value = currentYear;
 
   const authorSelect = $('#authorFilter');
   const currentAuthor = authorSelect.value;
-  const authors = [...new Set(records.filter(r => r.genre === 'novel' && r.author.trim()).map(r => r.author.trim()))].sort((a,b) => a.localeCompare(b,'ja'));
-  authorSelect.replaceChildren(new Option('すべて', 'all'), ...authors.map(a => new Option(a, a)));
-  if ([...authorSelect.options].some(o => o.value === currentAuthor)) authorSelect.value = currentAuthor;
+  const authors = Array.from(new Set(records.filter(r => r.genre === 'novel' && r.author.trim()).map(r => r.author.trim()))).sort((a,b) => a.localeCompare(b,'ja'));
+  clearChildren(authorSelect);
+  authorSelect.appendChild(new Option('すべて', 'all'));
+  authors.forEach(a => authorSelect.appendChild(new Option(a, a)));
+  if (Array.from(authorSelect.options).some(o => o.value === currentAuthor)) authorSelect.value = currentAuthor;
 }
 
 function getFilteredRecords() {
@@ -311,7 +318,7 @@ function renderRecordList() {
   const filtered = getFilteredRecords();
   $('#listSummary').textContent = `${filtered.length}件の記録`;
   const list = $('#recordList');
-  list.replaceChildren();
+  clearChildren(list);
 
   if (!filtered.length) {
     const empty = document.createElement('div');
@@ -354,7 +361,8 @@ function renderRecordList() {
 function renderSettings() {
   applyTheme(settings.theme);
   $('#settingsRecordCount').textContent = `${records.length}件`;
-  const latest = records.map(r => r.updatedAt).sort().at(-1);
+  const updatedTimes = records.map(r => r.updatedAt).sort();
+  const latest = updatedTimes.length ? updatedTimes[updatedTimes.length - 1] : null;
   $('#settingsLastUpdated').textContent = latest ? new Date(latest).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
   $('#backupStatus').textContent = settings.lastBackupAt ? `最終バックアップ：${new Date(settings.lastBackupAt).toLocaleString('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })}` : 'バックアップはまだ作成されていません。';
 }
@@ -375,13 +383,13 @@ function updateNoteCount() { $('#noteCount').textContent = `${$('#recordNote').v
 
 function fillRecordForm(recordOrSeed = {}) {
   const existing = recordOrSeed.id ? normalizeRecord(recordOrSeed) : null;
-  $('#recordId').value = existing?.id || '';
-  $('#recordDate').value = existing?.date || recordOrSeed.date || toDateKey(new Date());
-  $('#recordGenre').value = existing?.genre || 'novel';
-  $('#recordTitle').value = existing?.title || '';
-  $('#recordAuthor').value = existing?.author || '';
-  $('#recordRating').value = String(existing?.rating ?? 0);
-  $('#recordNote').value = existing?.note || '';
+  $('#recordId').value = (existing && existing.id) || '';
+  $('#recordDate').value = (existing && existing.date) || recordOrSeed.date || toDateKey(new Date());
+  $('#recordGenre').value = (existing && existing.genre) || 'novel';
+  $('#recordTitle').value = (existing && existing.title) || '';
+  $('#recordAuthor').value = (existing && existing.author) || '';
+  $('#recordRating').value = String(existing && existing.rating != null ? existing.rating : 0);
+  $('#recordNote').value = (existing && existing.note) || '';
   $('#dialogTitle').textContent = existing ? '記録を編集' : '新しい記録';
   $('#deleteRecord').hidden = !existing;
   syncAuthorField();
@@ -413,7 +421,7 @@ async function saveRecordFromForm(event) {
     author: $('#recordGenre').value === 'novel' ? $('#recordAuthor').value.trim() : '',
     rating: Number($('#recordRating').value),
     note: $('#recordNote').value.trim(),
-    createdAt: old?.createdAt || nowIso(),
+    createdAt: (old && old.createdAt) || nowIso(),
     updatedAt: nowIso()
   });
   if (!record.title) return;
@@ -450,7 +458,7 @@ async function exportBackup() {
     backupVersion: BACKUP_VERSION,
     exportedAt,
     settings: { theme: settings.theme },
-    records: records.map(r => ({ ...r }))
+    records: records.map(r => Object.assign({}, r))
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -471,7 +479,7 @@ async function importBackup(file) {
   if (!file) return;
   try {
     const raw = JSON.parse(await file.text());
-    if (raw?.app !== 'works-diary' || !Array.isArray(raw.records)) throw new Error('このアプリのバックアップ形式ではありません');
+    if (!raw || raw.app !== 'works-diary' || !Array.isArray(raw.records)) throw new Error('このアプリのバックアップ形式ではありません');
     const incoming = raw.records.map(normalizeRecord).filter(r => r.title);
     const mode = $('#importMode').value;
     if (mode === 'replace') {
@@ -484,10 +492,10 @@ async function importBackup(file) {
       const prev = map.get(record.id);
       if (!prev || record.updatedAt >= prev.updatedAt) map.set(record.id, record);
     }
-    records = [...map.values()];
+    records = Array.from(map.values());
     await idbClear(RECORD_STORE);
     for (const record of records) await idbPut(RECORD_STORE, record);
-    if (raw.settings?.theme && ['yellow', 'blue', 'black'].includes(raw.settings.theme)) {
+    if (raw.settings && raw.settings.theme && ['yellow', 'blue', 'black'].includes(raw.settings.theme)) {
       settings.theme = raw.settings.theme;
       applyTheme(settings.theme);
       await saveSettings();
@@ -567,7 +575,7 @@ function bindEvents() {
     await saveSettings();
   });
   $('#exportBackup').addEventListener('click', exportBackup);
-  $('#importFile').addEventListener('change', event => importBackup(event.target.files?.[0]));
+  $('#importFile').addEventListener('change', event => importBackup(event.target.files && event.target.files[0]));
 
   $('#recordGenre').addEventListener('change', syncAuthorField);
   $('#recordNote').addEventListener('input', updateNoteCount);
@@ -579,12 +587,13 @@ async function init() {
   fillRatingOptions();
   for (let m = 1; m <= 12; m++) $('#monthFilter').append(new Option(`${m}月`, String(m).padStart(2, '0')));
   bindEvents();
+  // 初期画面は同期的に記録画面へ固定。IndexedDBの読み込み待ちでもFABを出さない。
+  navigate('record');
   try {
     await loadData();
     applyTheme(settings.theme);
     renderCalendar();
     fillRecordForm({ date: toDateKey(new Date()) });
-    navigate('record');
   } catch (error) {
     console.error(error);
     alert('IndexedDBを利用できません。このブラウザのプライベートモードや保存設定をご確認ください。');
