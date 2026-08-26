@@ -17,7 +17,7 @@
   </script>
   <link rel="canonical" href="https://yu-zora.com/tools/EntaMemory">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20260826-iphone4">
+  <link rel="stylesheet" href="./styles.css?v=20260826-iphone6">
 </head>
 <body data-theme="yellow">
   <div class="app-shell">
@@ -42,7 +42,7 @@
         <section class="record-page-card">
           <form class="record-form" id="recordForm">
             <input type="hidden" id="recordId">
-            <label><span>日付</span><input id="recordDate" type="date" required></label>
+            <label class="date-field"><span>日付</span><span class="date-input-shell"><input id="recordDate" type="date" required aria-label="日付"></span></label>
             <label><span>ジャンル</span><select id="recordGenre" required><option value="novel">小説</option><option value="movie">映画</option><option value="anime">アニメ</option></select></label>
             <label><span>タイトル</span><input id="recordTitle" type="text" maxlength="160" required placeholder="作品名"></label>
             <label id="authorField"><span>作者</span><input id="recordAuthor" type="text" maxlength="120" placeholder="作者名"></label>
@@ -183,6 +183,6 @@
       }
     })();
   </script>
-  <script src="./app.js?v=20260826-iphone4" defer></script>
+  <script src="./app.js?v=20260826-iphone6" defer></script>
 </body>
 </html>

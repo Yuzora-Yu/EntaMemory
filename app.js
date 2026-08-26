@@ -383,7 +383,6 @@ function syncAuthorField() {
   if (!isNovel) $('#recordAuthor').value = '';
 }
 function updateNoteCount() { $('#noteCount').textContent = `${$('#recordNote').value.length} / 240`; }
-
 function fillRecordForm(recordOrSeed = {}) {
   const existing = recordOrSeed.id ? normalizeRecord(recordOrSeed) : null;
   $('#recordId').value = (existing && existing.id) || '';
