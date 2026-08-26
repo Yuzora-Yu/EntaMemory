@@ -17,7 +17,7 @@
   </script>
   <link rel="canonical" href="https://yu-zora.com/tools/EntaMemory">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=20260826-iphone3">
 </head>
 <body data-theme="yellow">
   <div class="app-shell">
@@ -151,7 +151,7 @@
       </section>
     </main>
 
-    <button class="fab" id="newRecordButton" type="button" aria-label="新しい記録を作成" hidden><span>＋</span><b>記録</b></button>
+    <button class="fab" id="newRecordButton" type="button" aria-label="新しい記録を作成" hidden style="display:none"><span>＋</span><b>記録</b></button>
 
     <nav class="bottom-nav" aria-label="メインメニュー">
       <button type="button" class="nav-button is-active" data-nav="record"><span aria-hidden="true">＋</span><b>記録する</b></button>
@@ -163,6 +163,26 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js" defer></script>
+  <script>
+    // 最低限の初期表示は app.js に依存させない。
+    // 古いSafariやキャッシュ不整合でも、記録画面ではFABを出さず日付を今日にする。
+    (function () {
+      document.body.setAttribute('data-view', 'record');
+
+      var fab = document.getElementById('newRecordButton');
+      if (fab) {
+        fab.hidden = true;
+        fab.style.display = 'none';
+      }
+
+      var dateInput = document.getElementById('recordDate');
+      if (dateInput && !dateInput.value) {
+        var now = new Date();
+        var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+        dateInput.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+      }
+    })();
+  </script>
+  <script src="./app.js?v=20260826-iphone3" defer></script>
 </body>
 </html>

@@ -151,7 +151,10 @@ function navigate(view) {
   document.body.setAttribute('data-view', view);
   $$('.view').forEach(el => el.classList.toggle('is-visible', el.id === `view-${view}`));
   $$('.nav-button').forEach(btn => btn.classList.toggle('is-active', btn.dataset.nav === view));
-  $('#newRecordButton').hidden = view === 'record';
+  var fab = $('#newRecordButton');
+  var hideFab = view === 'record';
+  fab.hidden = hideFab;
+  fab.style.display = hideFab ? 'none' : 'flex';
   if (view === 'calendar') renderCalendar();
   if (view === 'records') renderRecordList();
   if (view === 'settings') renderSettings();
