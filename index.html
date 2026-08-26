@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f0c93d" id="themeColorMeta">
+  <meta name="description" content="小説も、映画も、アニメも！エンタメぜーんぶ記録しよう。">
+  <title>エンタメモリー</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-theme="yellow">
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" type="button" data-nav="calendar" aria-label="カレンダーへ">
+        <span class="brand-mark" aria-hidden="true">エ</span>
+        <span class="brand-copy"><strong>エンタメモリー</strong><small>小説も、映画も、アニメも！エンタメぜーんぶ記録しよう。</small></span>
+      </button>
+      <button class="icon-button" id="todayButton" type="button" aria-label="今月に戻る">今日</button>
+    </header>
+
+    <main id="appMain">
+      <section class="view is-visible" id="view-calendar" aria-labelledby="calendarTitle">
+        <div class="calendar-head">
+          <button class="month-arrow" id="prevMonth" type="button" aria-label="前の月">‹</button>
+          <button class="month-title" id="monthTitle" type="button" aria-label="今月に戻る"></button>
+          <button class="month-arrow" id="nextMonth" type="button" aria-label="次の月">›</button>
+        </div>
+
+        <section class="calendar-card" aria-label="月間カレンダー">
+          <div class="weekday-row" aria-hidden="true">
+            <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </section>
+
+        <section class="selected-day" id="selectedDayPanel" aria-live="polite"></section>
+      </section>
+
+      <section class="view" id="view-records" aria-labelledby="recordsTitle">
+        <div class="page-head compact">
+          <div>
+            <p class="eyebrow">ARCHIVE</p>
+            <h1 id="recordsTitle">記録一覧</h1>
+          </div>
+        </div>
+
+        <div class="genre-tabs" id="genreTabs" aria-label="ジャンル">
+          <button type="button" class="genre-tab is-active" data-genre="all">すべて</button>
+          <button type="button" class="genre-tab" data-genre="novel">小説</button>
+          <button type="button" class="genre-tab" data-genre="movie">映画</button>
+          <button type="button" class="genre-tab" data-genre="anime">アニメ</button>
+        </div>
+
+        <section class="filters-card" aria-label="絞り込みと並び替え">
+          <label class="search-field wide"><span>キーワード</span><input id="searchInput" type="search" placeholder="タイトル・作者・一言感想"></label>
+          <div class="filter-grid">
+            <label id="authorFilterWrap"><span>作者</span><select id="authorFilter"><option value="all">すべて</option></select></label>
+            <label><span>年</span><select id="yearFilter"><option value="all">すべて</option></select></label>
+            <label><span>月</span><select id="monthFilter"><option value="all">すべて</option></select></label>
+            <label><span>並び</span><select id="sortField"><option value="date">日付</option><option value="rating">評価</option></select></label>
+            <label><span>順序</span><select id="sortDirection"><option value="desc">降順</option><option value="asc">昇順</option></select></label>
+          </div>
+        </section>
+
+        <div class="list-summary" id="listSummary"></div>
+        <div class="record-list" id="recordList"></div>
+      </section>
+
+      <section class="view" id="view-settings" aria-labelledby="settingsTitle">
+        <div class="page-head compact">
+          <div>
+            <p class="eyebrow">SETTINGS</p>
+            <h1 id="settingsTitle">設定</h1>
+          </div>
+        </div>
+
+        <section class="settings-card">
+          <h2>画面カラー</h2>
+          <p>内容はそのまま、見た目だけ切り替えます。</p>
+          <div class="theme-options" id="themeOptions">
+            <button type="button" data-theme-option="yellow"><span class="theme-dot yellow"></span>黄色</button>
+            <button type="button" data-theme-option="blue"><span class="theme-dot blue"></span>青</button>
+            <button type="button" data-theme-option="black"><span class="theme-dot black"></span>黒</button>
+          </div>
+        </section>
+
+        <section class="settings-card">
+          <h2>バックアップ</h2>
+          <p>端末内のIndexedDBにある記録をJSONファイルとして保存・復元できます。</p>
+          <div class="button-stack">
+            <button type="button" class="primary-button" id="exportBackup">バックアップを作成</button>
+            <label class="file-button secondary-button">バックアップを読み込む<input type="file" id="importFile" accept="application/json,.json"></label>
+          </div>
+          <label class="inline-select"><span>読み込み方法</span><select id="importMode"><option value="merge">追加・更新</option><option value="replace">現在の記録を置き換え</option></select></label>
+          <p class="fineprint" id="backupStatus">バックアップはまだ作成されていません。</p>
+        </section>
+
+        <section class="settings-card storage-card">
+          <h2>保存について</h2>
+          <dl>
+            <div><dt>保存先</dt><dd>このブラウザのIndexedDB</dd></div>
+            <div><dt>記録件数</dt><dd id="settingsRecordCount">0件</dd></div>
+            <div><dt>最終更新</dt><dd id="settingsLastUpdated">—</dd></div>
+          </dl>
+          <p class="fineprint">ブラウザデータを削除すると記録も消えます。定期的なバックアップを推奨します。</p>
+        </section>
+      </section>
+    </main>
+
+    <button class="fab" id="newRecordButton" type="button" aria-label="新しい記録を作成"><span>＋</span><b>記録</b></button>
+
+    <nav class="bottom-nav" aria-label="メインメニュー">
+      <button type="button" class="nav-button is-active" data-nav="calendar"><span aria-hidden="true">▦</span><b>カレンダー</b></button>
+      <button type="button" class="nav-button" data-nav="records"><span aria-hidden="true">☷</span><b>記録一覧</b></button>
+      <button type="button" class="nav-button" data-nav="settings"><span aria-hidden="true">⚙</span><b>設定</b></button>
+    </nav>
+  </div>
+
+  <dialog class="record-dialog" id="recordDialog">
+    <form method="dialog" class="record-form" id="recordForm">
+      <div class="dialog-head">
+        <div><p class="eyebrow">RECORD</p><h2 id="dialogTitle">新しい記録</h2></div>
+        <button type="button" class="dialog-close" id="dialogClose" aria-label="閉じる">×</button>
+      </div>
+
+      <input type="hidden" id="recordId">
+      <label><span>日付</span><input id="recordDate" type="date" required></label>
+      <label><span>ジャンル</span><select id="recordGenre" required><option value="novel">小説</option><option value="movie">映画</option><option value="anime">アニメ</option></select></label>
+      <label><span>タイトル</span><input id="recordTitle" type="text" maxlength="160" required placeholder="作品名"></label>
+      <label id="authorField"><span>作者</span><input id="recordAuthor" type="text" maxlength="120" placeholder="作者名"></label>
+      <label><span>評価</span><select id="recordRating" required></select></label>
+      <label><span>一言感想</span><textarea id="recordNote" maxlength="240" rows="3" placeholder="残しておきたいことだけ"></textarea><small class="char-count" id="noteCount">0 / 240</small></label>
+
+      <div class="dialog-actions">
+        <button type="button" class="danger-link" id="deleteRecord" hidden>この記録を削除</button>
+        <button type="submit" class="primary-button">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
