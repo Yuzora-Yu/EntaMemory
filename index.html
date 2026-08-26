@@ -22,15 +22,42 @@
 <body data-theme="yellow">
   <div class="app-shell">
     <header class="topbar">
-      <button class="brand" type="button" data-nav="calendar" aria-label="カレンダーへ">
+      <button class="brand" type="button" data-nav="record" aria-label="記録する画面へ">
         <span class="brand-mark" aria-hidden="true">エ</span>
         <span class="brand-copy"><strong>エンタメモリー</strong><small>小説も、映画も、アニメも！エンタメぜーんぶ記録しよう。</small></span>
       </button>
-      <button class="icon-button" id="todayButton" type="button" aria-label="今月に戻る">今日</button>
+      <button class="icon-button" id="todayButton" type="button" aria-label="今日へ">今日</button>
     </header>
 
     <main id="appMain">
-      <section class="view is-visible" id="view-calendar" aria-labelledby="calendarTitle">
+      <section class="view is-visible" id="view-record" aria-labelledby="dialogTitle">
+        <div class="page-head record-page-head">
+          <div>
+            <p class="eyebrow">RECORD</p>
+            <h1 id="dialogTitle">新しい記録</h1>
+          </div>
+          <p class="record-page-lead">今日のエンタメを、ひとことだけ残す。</p>
+        </div>
+
+        <section class="record-page-card">
+          <form class="record-form" id="recordForm">
+            <input type="hidden" id="recordId">
+            <label><span>日付</span><input id="recordDate" type="date" required></label>
+            <label><span>ジャンル</span><select id="recordGenre" required><option value="novel">小説</option><option value="movie">映画</option><option value="anime">アニメ</option></select></label>
+            <label><span>タイトル</span><input id="recordTitle" type="text" maxlength="160" required placeholder="作品名"></label>
+            <label id="authorField"><span>作者</span><input id="recordAuthor" type="text" maxlength="120" placeholder="作者名"></label>
+            <label><span>評価</span><select id="recordRating" required></select></label>
+            <label><span>一言感想</span><textarea id="recordNote" maxlength="240" rows="3" placeholder="残しておきたいことだけ"></textarea><small class="char-count" id="noteCount">0 / 240</small></label>
+
+            <div class="dialog-actions">
+              <button type="button" class="danger-link" id="deleteRecord" hidden>この記録を削除</button>
+              <button type="submit" class="primary-button">保存</button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section class="view" id="view-calendar" aria-labelledby="calendarTitle">
         <div class="calendar-head">
           <button class="month-arrow" id="prevMonth" type="button" aria-label="前の月">‹</button>
           <button class="month-title" id="monthTitle" type="button" aria-label="今月に戻る"></button>
@@ -62,7 +89,13 @@
           <button type="button" class="genre-tab" data-genre="anime">アニメ</button>
         </div>
 
-        <section class="filters-card" aria-label="絞り込みと並び替え">
+        <div class="filter-toggle-row">
+          <button type="button" class="detail-search-button" id="detailSearchToggle" aria-expanded="false" aria-controls="advancedFilters">
+            <span class="detail-search-label">詳細検索</span><span class="detail-search-chevron" aria-hidden="true">⌄</span>
+          </button>
+        </div>
+
+        <section class="filters-card" id="advancedFilters" aria-label="絞り込みと並び替え" hidden>
           <label class="search-field wide"><span>キーワード</span><input id="searchInput" type="search" placeholder="タイトル・作者・一言感想"></label>
           <div class="filter-grid">
             <label id="authorFilterWrap"><span>作者</span><select id="authorFilter"><option value="all">すべて</option></select></label>
@@ -121,33 +154,12 @@
     <button class="fab" id="newRecordButton" type="button" aria-label="新しい記録を作成"><span>＋</span><b>記録</b></button>
 
     <nav class="bottom-nav" aria-label="メインメニュー">
-      <button type="button" class="nav-button is-active" data-nav="calendar"><span aria-hidden="true">▦</span><b>カレンダー</b></button>
+      <button type="button" class="nav-button is-active" data-nav="record"><span aria-hidden="true">＋</span><b>記録する</b></button>
+      <button type="button" class="nav-button" data-nav="calendar"><span aria-hidden="true">▦</span><b>カレンダー</b></button>
       <button type="button" class="nav-button" data-nav="records"><span aria-hidden="true">☷</span><b>記録一覧</b></button>
       <button type="button" class="nav-button" data-nav="settings"><span aria-hidden="true">⚙</span><b>設定</b></button>
     </nav>
   </div>
-
-  <dialog class="record-dialog" id="recordDialog">
-    <form method="dialog" class="record-form" id="recordForm">
-      <div class="dialog-head">
-        <div><p class="eyebrow">RECORD</p><h2 id="dialogTitle">新しい記録</h2></div>
-        <button type="button" class="dialog-close" id="dialogClose" aria-label="閉じる">×</button>
-      </div>
-
-      <input type="hidden" id="recordId">
-      <label><span>日付</span><input id="recordDate" type="date" required></label>
-      <label><span>ジャンル</span><select id="recordGenre" required><option value="novel">小説</option><option value="movie">映画</option><option value="anime">アニメ</option></select></label>
-      <label><span>タイトル</span><input id="recordTitle" type="text" maxlength="160" required placeholder="作品名"></label>
-      <label id="authorField"><span>作者</span><input id="recordAuthor" type="text" maxlength="120" placeholder="作者名"></label>
-      <label><span>評価</span><select id="recordRating" required></select></label>
-      <label><span>一言感想</span><textarea id="recordNote" maxlength="240" rows="3" placeholder="残しておきたいことだけ"></textarea><small class="char-count" id="noteCount">0 / 240</small></label>
-
-      <div class="dialog-actions">
-        <button type="button" class="danger-link" id="deleteRecord" hidden>この記録を削除</button>
-        <button type="submit" class="primary-button">保存</button>
-      </div>
-    </form>
-  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

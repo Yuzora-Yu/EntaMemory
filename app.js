@@ -11,7 +11,8 @@ const GENRES = { novel: '小説', movie: '映画', anime: 'アニメ' };
 let db = null;
 let records = [];
 let settings = { theme: 'yellow', lastBackupAt: null };
-let currentView = 'calendar';
+let currentView = 'record';
+let recordOriginView = 'record';
 let calendarMonth = firstOfMonth(new Date());
 let selectedDateKey = toDateKey(new Date());
 let listGenre = 'all';
@@ -145,6 +146,7 @@ function navigate(view) {
   currentView = view;
   $$('.view').forEach(el => el.classList.toggle('is-visible', el.id === `view-${view}`));
   $$('.nav-button').forEach(btn => btn.classList.toggle('is-active', btn.dataset.nav === view));
+  $('#newRecordButton').hidden = view === 'record';
   if (view === 'calendar') renderCalendar();
   if (view === 'records') renderRecordList();
   if (view === 'settings') renderSettings();
@@ -207,7 +209,7 @@ function handleCalendarTap(key) {
   if (lastTap.key === key && now - lastTap.at < 380) {
     lastTap = { key: null, at: 0 };
     selectedDateKey = key;
-    openRecordDialog({ date: key });
+    openRecordEditor({ date: key });
     return;
   }
   lastTap = { key, at: now };
@@ -236,7 +238,7 @@ function renderSelectedDay() {
     empty.type = 'button';
     empty.className = 'empty-panel';
     empty.innerHTML = '<b>この日の記録はありません</b>二度タップ、または「＋ 記録」から追加できます。';
-    empty.addEventListener('click', () => openRecordDialog({ date: selectedDateKey }));
+    empty.addEventListener('click', () => openRecordEditor({ date: selectedDateKey }));
     panel.append(empty);
     return;
   }
@@ -256,7 +258,7 @@ function renderSelectedDay() {
     rating.className = 'rating';
     rating.textContent = `★ ${formatRating(record.rating)}`;
     item.append(badge, title, rating);
-    item.addEventListener('click', () => openRecordDialog(record));
+    item.addEventListener('click', () => openRecordEditor(record));
     list.append(item);
   });
   panel.append(list);
@@ -344,7 +346,7 @@ function renderRecordList() {
       note.textContent = record.note;
       card.append(note);
     }
-    card.addEventListener('click', () => openRecordDialog(record));
+    card.addEventListener('click', () => openRecordEditor(record));
     list.append(card);
   });
 }
@@ -371,10 +373,10 @@ function syncAuthorField() {
 }
 function updateNoteCount() { $('#noteCount').textContent = `${$('#recordNote').value.length} / 240`; }
 
-function openRecordDialog(recordOrSeed = {}) {
+function fillRecordForm(recordOrSeed = {}) {
   const existing = recordOrSeed.id ? normalizeRecord(recordOrSeed) : null;
   $('#recordId').value = existing?.id || '';
-  $('#recordDate').value = existing?.date || recordOrSeed.date || selectedDateKey || toDateKey(new Date());
+  $('#recordDate').value = existing?.date || recordOrSeed.date || toDateKey(new Date());
   $('#recordGenre').value = existing?.genre || 'novel';
   $('#recordTitle').value = existing?.title || '';
   $('#recordAuthor').value = existing?.author || '';
@@ -384,10 +386,20 @@ function openRecordDialog(recordOrSeed = {}) {
   $('#deleteRecord').hidden = !existing;
   syncAuthorField();
   updateNoteCount();
-  $('#recordDialog').showModal();
+}
+
+function openRecordEditor(recordOrSeed = {}) {
+  recordOriginView = currentView;
+  fillRecordForm(recordOrSeed);
+  navigate('record');
   requestAnimationFrame(() => $('#recordTitle').focus());
 }
-function closeRecordDialog() { $('#recordDialog').close(); }
+
+function startNewRecord(date = toDateKey(new Date())) {
+  recordOriginView = 'record';
+  fillRecordForm({ date });
+  navigate('record');
+}
 
 async function saveRecordFromForm(event) {
   event.preventDefault();
@@ -409,9 +421,10 @@ async function saveRecordFromForm(event) {
   records = records.filter(r => r.id !== id).concat(record);
   selectedDateKey = record.date;
   calendarMonth = firstOfMonth(parseDateKey(record.date));
-  closeRecordDialog();
+  const returnView = recordOriginView;
   renderCalendar();
-  if (currentView === 'records') renderRecordList();
+  if (returnView && returnView !== 'record') navigate(returnView);
+  else startNewRecord();
   showToast('保存しました');
 }
 
@@ -423,9 +436,10 @@ async function deleteCurrentRecord() {
   if (!confirm(`「${record.title}」を削除しますか？`)) return;
   await idbDelete(RECORD_STORE, id);
   records = records.filter(r => r.id !== id);
-  closeRecordDialog();
+  const returnView = recordOriginView;
   renderCalendar();
-  if (currentView === 'records') renderRecordList();
+  if (returnView && returnView !== 'record') navigate(returnView);
+  else startNewRecord();
   showToast('削除しました');
 }
 
@@ -499,12 +513,16 @@ function showToast(message) {
 }
 
 function bindEvents() {
-  $$('[data-nav]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.nav)));
+  $$('[data-nav]').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.dataset.nav === 'record') startNewRecord();
+    else navigate(btn.dataset.nav);
+  }));
   $('#todayButton').addEventListener('click', () => {
     const today = new Date();
     selectedDateKey = toDateKey(today);
     calendarMonth = firstOfMonth(today);
-    navigate('calendar');
+    if (currentView === 'calendar') renderCalendar();
+    else startNewRecord(selectedDateKey);
   });
   $('#monthTitle').addEventListener('click', () => {
     const today = new Date();
@@ -518,7 +536,7 @@ function bindEvents() {
     const cell = event.target.closest('.day-cell');
     if (cell) handleCalendarTap(cell.dataset.date);
   });
-  $('#newRecordButton').addEventListener('click', () => openRecordDialog({ date: currentView === 'calendar' ? selectedDateKey : toDateKey(new Date()) }));
+  $('#newRecordButton').addEventListener('click', () => openRecordEditor({ date: currentView === 'calendar' ? selectedDateKey : toDateKey(new Date()) }));
 
   $('#genreTabs').addEventListener('click', event => {
     const btn = event.target.closest('[data-genre]');
@@ -530,6 +548,16 @@ function bindEvents() {
   ['searchInput', 'authorFilter', 'yearFilter', 'monthFilter', 'sortField', 'sortDirection'].forEach(id => {
     const el = $(`#${id}`);
     el.addEventListener(id === 'searchInput' ? 'input' : 'change', renderRecordList);
+  });
+
+  $('#detailSearchToggle').addEventListener('click', () => {
+    const panel = $('#advancedFilters');
+    const button = $('#detailSearchToggle');
+    const willOpen = panel.hidden;
+    panel.hidden = !willOpen;
+    button.setAttribute('aria-expanded', String(willOpen));
+    button.classList.toggle('is-open', willOpen);
+    $('.detail-search-label', button).textContent = willOpen ? '詳細検索を閉じる' : '詳細検索';
   });
 
   $('#themeOptions').addEventListener('click', async event => {
@@ -545,10 +573,6 @@ function bindEvents() {
   $('#recordNote').addEventListener('input', updateNoteCount);
   $('#recordForm').addEventListener('submit', saveRecordFromForm);
   $('#deleteRecord').addEventListener('click', deleteCurrentRecord);
-  $('#dialogClose').addEventListener('click', closeRecordDialog);
-  $('#recordDialog').addEventListener('click', event => {
-    if (event.target === $('#recordDialog')) closeRecordDialog();
-  });
 }
 
 async function init() {
@@ -559,6 +583,8 @@ async function init() {
     await loadData();
     applyTheme(settings.theme);
     renderCalendar();
+    fillRecordForm({ date: toDateKey(new Date()) });
+    navigate('record');
   } catch (error) {
     console.error(error);
     alert('IndexedDBを利用できません。このブラウザのプライベートモードや保存設定をご確認ください。');
