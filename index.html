@@ -6,6 +6,16 @@
   <meta name="theme-color" content="#f0c93d" id="themeColorMeta">
   <meta name="description" content="小説も、映画も、アニメも！エンタメぜーんぶ記録しよう。">
   <title>エンタメモリー</title>
+  <script>
+    // yu-zora.com のサブパスを末尾スラッシュなしで開いても、
+    // ./styles.css などの相対URLが /tools/EntaMemory/ 配下を向くようにする。
+    if (location.hostname === 'yu-zora.com' && location.pathname === '/tools/EntaMemory') {
+      const base = document.createElement('base');
+      base.href = '/tools/EntaMemory/';
+      document.head.appendChild(base);
+    }
+  </script>
+  <link rel="canonical" href="https://yu-zora.com/tools/EntaMemory">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
