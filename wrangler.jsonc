@@ -1,0 +1,10 @@
+{
+  "services": [{"binding":"YU_ZORA_ERROR_PAGES","service":"yu-zora-main"}],
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "entamemory-proxy",
+  "main": "worker/shared-404/index.mjs",
+  "compatibility_date": "2026-08-26",
+  "routes": [
+    { "pattern": "yu-zora.com/tools/EntaMemory*", "zone_name": "yu-zora.com" }
+  ]
+}
